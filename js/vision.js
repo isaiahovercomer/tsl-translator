@@ -21,7 +21,7 @@ export async function getLandmarker() {
 }
 // 先在背景載入模型（使用說明、按開始時就開始下載），鏡頭打開時直接拿來用
 let pre = null;
-export function preloadLandmarker() { if (!pre) pre = getLandmarker().catch(e => { pre = null; throw e; }); pre.catch(() => {}); }
+export function preloadLandmarker() { if (!pre) pre = getLandmarker().catch(e => { pre = null; throw e; }); pre.catch(() => {}); return pre; }
 function takeLandmarker() { const p = pre; pre = null; return p || getLandmarker(); }
 
 export function toFrame(r) {

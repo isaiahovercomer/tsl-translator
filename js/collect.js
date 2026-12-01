@@ -24,13 +24,13 @@ let state = 'off', buf = [], pre = [], down = 0, up = 0, recStart = 0, noneTimer
 function itemsFor(key) {
   const [t, k] = key.split(':');
   if (key === 'none') return NONE_PROMPTS.map(p => ({ word: '_none', prompt: p }));
-  if (t === 's') return SENTENCES[k].map(g => ({ word: g, prompt: g.replace(/\//g, ' ／ ') }));
-  if (k === 'missing') return CHURCH_MISSING.map(w => ({ word: w, prompt: w }));
-  if (k === 'asked') return askedWords().map(w => ({ word: w, prompt: w }));
+  if (t === 's') return SENTENCES[k].map(g => ({ word: g, prompt: g.replace(/什麼/g, '甚麼').replace(/\//g, ' ／ ') }));
+  if (k === 'missing') return CHURCH_MISSING.map(w => ({ word: w, prompt: w.replace(/什麼/g, '甚麼') }));
+  if (k === 'asked') return askedWords().map(w => ({ word: w, prompt: w.replace(/什麼/g, '甚麼') }));
   // 寒暄＝基本詞＋寒暄詞；聚會、召會只列自己的詞（基本詞在寒暄錄過了）
   const sp = x => x.split(/\s+/).filter(Boolean);
   const ws = [...new Set([...(k === 'greet' ? sp(CORE) : []), ...sp(SCENES[k].words)])];
-  return ws.map(w => ({ word: w, prompt: w }));
+  return ws.map(w => ({ word: w, prompt: w.replace(/什麼/g, '甚麼') }));
 }
 
 export function initCollect(c) {
@@ -262,12 +262,14 @@ export async function upload(loud) {
         body: JSON.stringify({ signer: SET.signer, hand: SET.hand, code: SET.code, consent: true, samples: batch }) });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        if (loud || r.status !== 503) ctx.toast('上傳失敗：' + (j.error || r.status) + '（資料還在手機裡）', 5000);
+        if (loud || r.status !== 503) ctx.toast('上傳失敗：' + (j.error || r.status) + (j.rejected ? '：' + j.rejected.map(x => `${x.id || '第 ' + (x.index + 1) + ' 筆'} ${x.reason}`).join('；') : '') + '（資料還在手機裡）', 8000);
         if (r.status === 503) ctx.ready = false;
         break;
       }
-      for (const s of batch) await store.collectPut({ ...s, up: 1 });
-      sent += batch.length;
+      const result = await r.json();
+      if (!Array.isArray(result.accepted) || !Array.isArray(result.rejected)) throw new Error('伺服器未確認每筆資料');
+      for (const item of result.accepted) { const s = batch[item.index]; if (s && String(s.id || '') === item.id) { await store.collectPut({ ...s, up: 1 }); sent++; } }
+      if (result.rejected.length) ctx.toast('部分資料未上傳：' + result.rejected.map(x => `${x.id || '第 ' + (x.index + 1) + ' 筆'}：${x.reason}`).join('；'), 8000);
     }
     if (sent) { ctx.toast(`已上傳 ${sent} 次，謝謝！`); remote = null; }
   } catch (e) { if (loud) ctx.toast('上傳失敗（網路？）資料還在手機裡'); }

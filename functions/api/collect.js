@@ -5,7 +5,7 @@
 // 上傳時同一個 commit 順便更新 collect/stats.json（git data API；有人同時上傳就重試）
 // 需要在 Cloudflare Pages → 設定 → 變數和密鑰 加：
 //   GH_COLLECT_TOKEN：GitHub fine-grained token（只選 tsl-translator，Contents：Read and write）
-//   COLLECT_CODE（可不設）：收集碼，設了以後要輸入正確的收集碼才能上傳，避免陌生人亂傳
+//   COLLECT_CODE：必填收集碼，未設定時拒絕上傳
 const REPO = 'isaiahovercomer/tsl-translator', BRANCH = 'collect';
 const MAX_BYTES = 4 * 1024 * 1024, MAX_SAMPLES = 400;
 
@@ -53,8 +53,12 @@ export function addStats(st, body) {
 function utf8b64(b) { const bin = atob(b.replace(/\s/g, '')); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); }
 async function readStats(env, ref) {
   const r = await gh(env, `contents/collect/stats.json?ref=${ref}`);
-  if (!r.ok) return emptyStats();
-  try { return JSON.parse(utf8b64((await r.json()).content)); } catch { return emptyStats(); }
+  if (r.status === 404) return emptyStats();
+  if (!r.ok) throw new Error('讀取統計失敗：' + r.status);
+  const st = JSON.parse(utf8b64((await r.json()).content));
+  if (!st || st.v !== 1 || !st.signers || !st.words || !Number.isFinite(st.files) || !Number.isFinite(st.samples) || !Number.isFinite(st.logs)) throw new Error('統計格式錯誤');
+  st.missing ||= {};
+  return st;
 }
 // 一個 commit：新的一批＋更新後的 stats.json。分支被別人先更新（422）就重來
 async function commitBatch(env, path, body, message) {
@@ -90,17 +94,26 @@ export async function onRequest({ request, env }) {
         return new Response(JSON.stringify(st), { headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' } });
       } catch { return json(emptyStats()); }
     }
-    return json({ ready: !!env.GH_COLLECT_TOKEN, code: !!env.COLLECT_CODE });
+    return json({ ready: !!(env.GH_COLLECT_TOKEN && env.COLLECT_CODE), code: true });
   }
+  if (request.method !== 'POST') return json({ error: '請用 POST' }, 405);
+  if (!env.COLLECT_CODE) return json({ error: '尚未設定收集碼' }, 503);
+  if (request.headers.get('origin') && request.headers.get('origin') !== new URL(request.url).origin) return json({ error: '不允許跨來源上傳' }, 403);
   if (!env.GH_COLLECT_TOKEN) return json({ error: '還沒設定上傳（Cloudflare 變數 GH_COLLECT_TOKEN）' }, 503);
   const len = +request.headers.get('content-length') || 0;
   if (len > MAX_BYTES) return json({ error: '一次上傳太大，請分批' }, 413);
-  let b; try { b = await request.json(); } catch { return json({ error: '格式不對' }, 400); }
+  let b; try {
+    const reader = request.body.getReader(); let size = 0; const chunks = [];
+    while (true) { const {done, value} = await reader.read(); if (done) break; size += value.length; if (size > MAX_BYTES) { await reader.cancel(); return json({ error: '一次上傳太大，請分批' }, 413); } chunks.push(value); }
+    const bytes = new Uint8Array(size); let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    b = JSON.parse(new TextDecoder().decode(bytes));
+  } catch { return json({ error: '格式不對' }, 400); }
   if (env.COLLECT_CODE && String(b.code || '').trim() !== env.COLLECT_CODE) return json({ error: '收集碼不對' }, 403);
   if (b.consent !== true) return json({ error: '需要同意授權' }, 400);
   const signer = String(b.signer || '').trim().slice(0, 20);
   if (!signer) return json({ error: '缺少代號' }, 400);
-  const samples = Array.isArray(b.samples) ? b.samples.slice(0, MAX_SAMPLES) : [];
+  const samples = Array.isArray(b.samples) ? b.samples : [];
+  if (samples.length > MAX_SAMPLES) return json({ error: '資料筆數過多，請分批' }, 400);
   // 一般樣本（收集／改正）：骨架 data；辨識紀錄（kind: 'log'）：只有 log 物件（詞、距離）
   const isLog = s => s && s.kind === 'log' && s.log && typeof s.log === 'object' && JSON.stringify(s.log).length <= 20000;
   // 召會語料確認（v0.20）：{kind: 'label', term, id, ok, a, b}（tools/church_align.py accept 收進語料庫）
@@ -113,7 +126,9 @@ export async function onRequest({ request, env }) {
     : { id: String(s.id || '').slice(0, 40), word: s.word, kind: ['word', 'sent', 'none'].includes(s.kind) ? s.kind : 'word', cat: s.cat === 'church' ? 'church' : 'general',
       src: s.src === 'correct' ? 'correct' : 'collect', was: s.src === 'correct' ? String(s.was || '').slice(0, 40) : undefined,
       take: +s.take || 0, fps: +s.fps || 15, P: +s.P || 82, frames: s.frames, aspect: +s.aspect || undefined, created: String(s.created || '').slice(0, 30), data: s.data });
-  if (!clean.length) return json({ error: '沒有可以上傳的資料' }, 400);
+  const accepted = [], rejected = [];
+  samples.forEach((s, index) => (isLog(s) || isLabel(s) || isSmp(s) ? accepted : rejected).push({ index, id: String(s?.id || ''), ...(!(isLog(s) || isLabel(s) || isSmp(s)) ? { reason: '資料格式不符或超過長度限制' } : {}) }));
+  if (!clean.length) return json({ error: '沒有可以上傳的資料', accepted: [], rejected }, 400);
   const now = new Date(), day = now.toISOString().slice(0, 10), stamp = now.toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
   const safe = signer.replace(/[^\w一-鿿-]/g, '_');
   const path = `collect/${day}/${safe}-${stamp}-${Math.random().toString(36).slice(2, 6)}.json`;
@@ -123,6 +138,6 @@ export async function onRequest({ request, env }) {
     const words = [...new Set(clean.filter(s => s.word || s.term).map(s => s.word || s.term))], nLog = clean.filter(s => s.kind === 'log').length, nLab = clean.filter(s => s.kind === 'label').length;
     const message = `[CF-Pages-Skip] 收集：${signer} ${clean.length - nLog - nLab} 筆骨架${nLog ? `、${nLog} 句辨識紀錄` : ''}${nLab ? `、${nLab} 筆召會語料確認` : ''}（${words.slice(0, 5).join('、')}${words.length > 5 ? ' 等' : ''}）`;
     await commitBatch(env, path, body, message);
-    return json({ ok: true, path, n: clean.length });
+    return json({ ok: true, path, n: clean.length, accepted, rejected });
   } catch (e) { return json({ error: String(e.message || e) }, 502); }
 }

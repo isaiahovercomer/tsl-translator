@@ -14,7 +14,7 @@ import { prefetch, markOffline, offlineInfo, onWifi } from './offline.js';
 import { CloudSTT } from './stt.js';
 import { RealPlayer } from './realplayer.js';
 
-const VERSION = '0.20.1';
+const VERSION = '0.20.2';
 const $ = id => document.getElementById(id);
 const dictUrl = w => 'https://twtsl.ccu.edu.tw/search/manual?keyword=' + encodeURIComponent(w);   // 中正大學台灣手語線上辭典
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -934,8 +934,16 @@ async function goOffline(full, quiet) {
   if (offlineBusy || !samples.length) return; offlineBusy = true;
   const { words, urls } = offlineUrls(), el = $('offInfo'), btn = $('btnOffline');
   if (btn) btn.disabled = true;
-  if (full) try { preloadLandmarker(); } catch {}
+  let modelFail = false;
+  try {
+    if (!navigator.serviceWorker?.controller) throw new Error('離線快取尚未啟用');
+    await preloadLandmarker();
+    const cache = await caches.open('tsl-models-v0.20.2');
+    const keys = await cache.keys();
+    if (!keys.some(r => r.url.includes('/holistic_landmarker.task')) || !keys.some(r => r.url.includes('/wasm/') && r.url.endsWith('.wasm')) || !keys.some(r => r.url.includes('/vision_bundle.mjs'))) throw new Error('鏡頭模型未完整快取');
+  } catch { modelFail = true; }
   const r = await prefetch(urls, (d, n, b) => { if (el && !quiet) el.textContent = `下載中 ${d}／${n}（${(b / 1048576).toFixed(1)} MB）…`; });
+  if (modelFail) r.fail++;
   offlineBusy = false; if (btn) btn.disabled = false;
   if (!r.fail) markOffline(VERSION, words.length, r.bytes);
   showOffline(r.fail ? `有 ${r.fail} 個檔案沒下載到（網路不穩？），可以再按一次` : null);

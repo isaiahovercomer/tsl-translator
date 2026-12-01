@@ -4,10 +4,12 @@
 export class CloudSTT {
   constructor({ endpoint = 'api/stt', onText, onState, onError, onEmpty, onTimeout } = {}) {
     Object.assign(this, { endpoint, onText, onState, onError, onEmpty, onTimeout });
-    this.running = false; this.paused = false; this.prev = ''; this.chain = Promise.resolve(); this.inflight = 0;
+    this.running = false; this.paused = false; this.prev = ''; this.chain = Promise.resolve(); this.inflight = 0; this.session = 0; this.controllers = new Set();
   }
   async start() {
+    const session = ++this.session;
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
+    if (session !== this.session) { this.stream.getTracks().forEach(t => t.stop()); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
     if (this.ctx.state === 'suspended') await this.ctx.resume().catch(() => {});
@@ -29,12 +31,14 @@ export class CloudSTT {
       this.proc.onaudioprocess = e => this.feed(e.inputBuffer.getChannelData(0));
       this.worklet = false;
     }
+    if (session !== this.session) { try { this.proc.disconnect(); this.ctx.close(); this.stream.getTracks().forEach(t => t.stop()); } catch {} return; }
     src.connect(this.proc); this.proc.connect(mute); mute.connect(this.ctx.destination);
     this.frameSec = 4096 / this.rate;
     this.noise = 0.01; this.seg = null; this.pre = []; this.hot = 0; this.quiet = 0;
     this.running = true; this.state('listening');
   }
   stop() {
+    this.session++; for (const ctl of this.controllers) ctl.abort(); this.controllers.clear();
     this.running = false; this.seg = null;
     try { if (this.proc) { this.proc.onaudioprocess = null; if (this.proc.port) this.proc.port.onmessage = null; this.proc.disconnect(); } } catch {}
     try { this.ctx && this.ctx.close(); } catch {}
@@ -69,19 +73,21 @@ export class CloudSTT {
     const wav = encodeWav(frames, this.rate, 16000);
     this.inflight++; this.state('recognizing');
     // v0.20.1：最多等 15 秒（手機網路卡住時，不要讓後面每一句都排在它後面等）
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
+    const session = this.session, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
+    this.controllers.add(ctl);
     const p = fetch(this.endpoint, { method: 'POST', headers: { 'content-type': 'audio/wav', 'x-prompt': encodeURIComponent(this.prev) }, body: wav, signal: ctl.signal })
       .then(async r => {
         if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
         return (await r.json()).text || '';
       })
-      .catch(e => { if (e.name === 'AbortError') { this.onTimeout && this.onTimeout(); return ''; } throw e; })
-      .finally(() => clearTimeout(tm));
+      .catch(e => { if (e.name === 'AbortError') { if (this.running && session === this.session) this.onTimeout && this.onTimeout(); return ''; } throw e; })
+      .finally(() => { clearTimeout(tm); this.controllers.delete(ctl); });
     // 照說話順序交出結果（後面那句先辨識完也要等前面的）
     this.chain = this.chain.then(() => p).then(t => {
+      if (!this.running || session !== this.session) return;
       if (t) { this.prev = t; this.empty = 0; this.onText && this.onText(t); }
       else { this.empty = (this.empty || 0) + 1; this.onEmpty && this.onEmpty(this.empty); }   // 連續聽不出字：提醒靠近一點
-    }).catch(e => { this.onError && this.onError(e); })
+    }).catch(e => { if (this.running && session === this.session) this.onError && this.onError(e); })
       .finally(() => { this.inflight--; if (this.running) this.state(this.seg ? 'speech' : 'listening'); });
   }
 }

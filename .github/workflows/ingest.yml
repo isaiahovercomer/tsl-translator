@@ -70,11 +70,13 @@ jobs:
       - name: 更新辨識特徵
         run: node tools/build_feats.mjs
       - name: 存回 repo
+        env:
+          COMMIT_TITLE: ${{ github.event.issue.title || inputs.url }}
         run: |
           git config user.name "tsl-corpus-bot"
           git config user.email "actions@users.noreply.github.com"
           git add corpus
-          git diff --cached --quiet || (git commit -m "語料：${{ github.event.issue.title || inputs.url }}" && git pull --rebase && git push)
+          git diff --cached --quiet || (git commit -m "語料：$COMMIT_TITLE" && git pull --rebase && git push)
       - name: 回覆 issue
         if: github.event_name == 'issues' && always()
         env:
