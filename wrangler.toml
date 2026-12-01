@@ -6,3 +6,8 @@ compatibility_date = "2026-11-01"
 
 [ai]
 binding = "AI"
+
+[[d1_databases]]
+binding = "LIMITS_DB"
+database_name = "tsl-limits"
+database_id = "ed763967-0b07-4a0a-9520-7543ddfc92a9"
