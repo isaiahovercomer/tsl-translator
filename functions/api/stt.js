@@ -1,3 +1,4 @@
+import { guard, readLimited } from './_guard.js';
 // Cloudflare Pages Function：/api/stt — 一段錄音（16kHz 單聲道 WAV）→ 繁體中文文字，用 Workers AI 的 Whisper
 // POST body = WAV 檔（audio/wav），header x-prompt（可選，encodeURIComponent）＝前一句，讓辨識接得上文意
 // 回傳 {text, model}；聽不到話時 text = ''
@@ -59,10 +60,10 @@ function b64(buf) {
 }
 
 export async function onRequest({ request, env }) {
-  if (request.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type,x-prompt', 'access-control-allow-methods': 'POST' } });
-  if (request.method !== 'POST') return json({ error: '請用 POST 送 WAV 錄音' }, 405);
+  if (request.method !== 'POST') return json({ error: '請用 POST' }, 405);
+  const denied = await guard(request, env, 'ai'); if (denied) return denied;
   if (!env.AI) return json({ error: 'Workers AI 尚未綁定（wrangler.toml [ai] binding = "AI"）' }, 503);
-  const buf = await request.arrayBuffer();
+  let buf; try { buf = (await readLimited(request, 4 * 1024 * 1024)).buffer; } catch { return json({ error: '錄音太長' }, 413); }
   if (buf.byteLength < 8000) return json({ text: '', model: 'none' });              // 不到 0.25 秒
   if (buf.byteLength > 4 * 1024 * 1024) return json({ error: '錄音太長（最多約 2 分鐘）' }, 413);
   let prev = ''; try { prev = decodeURIComponent(request.headers.get('x-prompt') || '').slice(-60); } catch {}

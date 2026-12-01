@@ -36,13 +36,15 @@ globalThis.fetch = async (url, init = {}) => {
   if (m === 'POST' && p === 'git/refs') { head.collect = body.sha; return R({}, 201); }
   throw new Error('沒模擬到 ' + m + ' ' + p);
 };
-const env = { GH_COLLECT_TOKEN: 'x', COLLECT_CODE: 'test-code' };
+const env = { GH_COLLECT_TOKEN: 'x', COLLECT_CODE: 'test-code', LIMITS_DB: { prepare: () => ({ bind: () => ({ first: async () => ({ count: 1 }), run: async () => ({}) }) }) } };
 const smp = w => ({ word: w, kind: 'word', data: 'AAAA', frames: 3, fps: 15, P: 82 });
-const post = (signer, samples) => onRequest({ env, request: new Request('https://x/api/collect', { method: 'POST', body: JSON.stringify({ signer, hand: 'right', code: 'test-code', consent: true, samples }) }) });
+const post = (signer, samples) => onRequest({ env, request: new Request('https://x/api/collect', { method: 'POST', headers: { 'cf-connecting-ip': '192.0.2.1' }, body: JSON.stringify({ signer, hand: 'right', code: 'test-code', consent: true, samples }) }) });
 let ok = true; const check = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); ok &&= !!c; };
 
 let denied = await onRequest({ env: { GH_COLLECT_TOKEN: 'x' }, request: new Request('https://x/api/collect', { method: 'POST', body: '{}' }) });
 check(denied.status === 503, '未設定收集碼時拒絕上傳');
+const malformed = await onRequest({ env, request: new Request('https://x/api/collect', { method: 'POST', headers: { 'cf-connecting-ip': '192.0.2.1' }, body: 'null' }) });
+check(malformed.status === 400, '非物件資料拒絕且不發生伺服器錯誤');
 let r = await (await post('小明', [smp('謝謝'), smp('謝謝'), smp('弟兄'), { kind: 'log', log: { slots: [] } }])).json();
 check(r.ok && r.n === 4, '第一批上傳成功');
 const tr = () => trees[commits[head.collect].tree];
@@ -56,7 +58,10 @@ check(r.ok && patches - before === 2, '分支被別人先更新 → 重試一次
 check(st.words['謝謝'].n === 3 && st.words['謝謝'].s['小華'] === 1 && st.words['_none'].k === 'none' && st.signers['別人'], '重試時用最新的 stats 累加（別人的也保留）');
 r = await (await post('小明', [{ ...smp('你好'), id: 'a' }, { id: 'b' }])).json();
 check(r.accepted?.[0]?.id === 'a' && r.rejected?.[0]?.id === 'b', '混合批次逐筆回報接受與拒絕');
-const oldHead = head.collect; statsFailure = true;
+statsFailure = true;
+const failedGet = await onRequest({ env, request: new Request('https://x/api/collect?stats=1') });
+check(failedGet.status === 502, '統計讀取失敗時不顯示空統計');
+const oldHead = head.collect;
 const failed = await post('小明', [smp('測試')]); statsFailure = false;
 check(failed.status === 502 && head.collect === oldHead, '統計讀取失敗時不提交或覆寫資料');
 const g = await (await onRequest({ env, request: new Request('https://x/api/collect?stats=1') })).json();

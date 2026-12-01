@@ -1,3 +1,4 @@
+import { guard } from './_guard.js';
 // Cloudflare Pages Function：/api/collect — 收集模式上傳的骨架語料 → GitHub repo 的 collect 分支（給 Colab 訓練用）
 // POST {signer, hand, consent: true, code?, samples: [{word, kind, data, frames, fps, P, aspect, take, ...} 或 {kind: 'log', log: {...}}]}
 //   → 存成 collect/<日期>/<代號>-<時間>.json（commit 訊息帶 [CF-Pages-Skip]，Cloudflare 不會因此重新部署網站）
@@ -92,12 +93,12 @@ export async function onRequest({ request, env }) {
       try {
         const st = env.GH_COLLECT_TOKEN ? await readStats(env, BRANCH) : await (await fetch(RAW)).json();
         return new Response(JSON.stringify(st), { headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' } });
-      } catch { return json(emptyStats()); }
+      } catch { return json({ error: '統計讀取失敗，請稍後再試' }, 502); }
     }
-    return json({ ready: !!(env.GH_COLLECT_TOKEN && env.COLLECT_CODE), code: true });
+    return json({ ready: !!(env.GH_COLLECT_TOKEN && env.COLLECT_CODE && env.LIMITS_DB), code: true });
   }
   if (request.method !== 'POST') return json({ error: '請用 POST' }, 405);
-  if (!env.COLLECT_CODE) return json({ error: '尚未設定收集碼' }, 503);
+  if (!env.COLLECT_CODE || !env.LIMITS_DB) return json({ error: '服務尚未設定授權或用量限制' }, 503);
   if (request.headers.get('origin') && request.headers.get('origin') !== new URL(request.url).origin) return json({ error: '不允許跨來源上傳' }, 403);
   if (!env.GH_COLLECT_TOKEN) return json({ error: '還沒設定上傳（Cloudflare 變數 GH_COLLECT_TOKEN）' }, 503);
   const len = +request.headers.get('content-length') || 0;
@@ -108,7 +109,8 @@ export async function onRequest({ request, env }) {
     const bytes = new Uint8Array(size); let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
     b = JSON.parse(new TextDecoder().decode(bytes));
   } catch { return json({ error: '格式不對' }, 400); }
-  if (env.COLLECT_CODE && String(b.code || '').trim() !== env.COLLECT_CODE) return json({ error: '收集碼不對' }, 403);
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ error: '格式不對' }, 400);
+  const denied = await guard(request, env, 'collect', String(b.code || '').trim()); if (denied) return denied;
   if (b.consent !== true) return json({ error: '需要同意授權' }, 400);
   const signer = String(b.signer || '').trim().slice(0, 20);
   if (!signer) return json({ error: '缺少代號' }, 400);

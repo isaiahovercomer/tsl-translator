@@ -12,7 +12,10 @@ const LISTS = {
   's:greet': '寒暄短句', 's:meeting': '聚會短句', 's:church': '召會短句', 'none': '自然動作（不是手語）',
 };
 const SET = (() => { try { return JSON.parse(localStorage.getItem('tsl-collect') || '{}'); } catch { return {}; } })();
-const saveSet = () => { try { localStorage.setItem('tsl-collect', JSON.stringify(SET)); } catch {} };
+const saveSet = () => { try { const { code, ...saved } = SET; localStorage.setItem('tsl-collect', JSON.stringify(saved)); } catch {} };
+delete SET.code; saveSet();
+export const collectCode = () => SET.code || '';
+
 
 let ctx = null;   // { samplesFor(word) → 語料（看示範用）, toast }
 let cam = null, demo = null, items = [], idx = 0, take = 0, reps = 3, kind = 'word', cat = 'general';
@@ -269,7 +272,7 @@ export async function upload(loud) {
       const result = await r.json();
       if (!Array.isArray(result.accepted) || !Array.isArray(result.rejected)) throw new Error('伺服器未確認每筆資料');
       for (const item of result.accepted) { const s = batch[item.index]; if (s && String(s.id || '') === item.id) { await store.collectPut({ ...s, up: 1 }); sent++; } }
-      if (result.rejected.length) ctx.toast('部分資料未上傳：' + result.rejected.map(x => `${x.id || '第 ' + (x.index + 1) + ' 筆'}：${x.reason}`).join('；'), 8000);
+      if (result.rejected.length) { sent = 0; ctx.toast('部分資料未上傳：' + result.rejected.map(x => `${x.id || '第 ' + (x.index + 1) + ' 筆'}：${x.reason}`).join('；'), 8000); break; }
     }
     if (sent) { ctx.toast(`已上傳 ${sent} 次，謝謝！`); remote = null; }
   } catch (e) { if (loud) ctx.toast('上傳失敗（網路？）資料還在手機裡'); }

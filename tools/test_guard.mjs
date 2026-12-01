@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { guard } from '../functions/api/_guard.js';
+const req = (code = '') => new Request('https://x/api/stt', {method:'POST', headers: {'cf-connecting-ip':'192.0.2.1', 'x-access-code':code}});
+assert.equal((await guard(req(), {}, 'ai')).status, 503);
+const counts = new Map();
+const db = { prepare: () => ({ bind: (...args) => ({ first: async () => { const [key, expires, limit] = args; const n = counts.get(key) || 0; if (n >= limit) return null; counts.set(key, n + 1); return { count:n + 1 }; }, run: async () => ({}) }) }) };
+const env = { API_CODE:'secret', LIMITS_DB:db };
+assert.equal((await guard(req('wrong'), env, 'ai')).status, 403);
+for (let i=0;i<9;i++) assert.equal(await guard(req('secret'), env, 'ai'), null);
+assert.equal((await guard(req('secret'), env, 'ai')).status, 429);
+assert.equal((await guard(new Request('https://x', {method:'POST',headers:{origin:'https://evil.example','x-access-code':'secret','cf-connecting-ip':'192.0.2.1'}}), env, 'ai')).status, 403);
+console.log('guard: 13 項通過');

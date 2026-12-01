@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { CloudSTT } from '../js/stt.js';
+let resolveFetch;
+globalThis.fetch = () => new Promise(r => { resolveFetch = r; });
+const texts = [], errors = [];
+const stt = new CloudSTT({ onText: t => texts.push(t), onError:e => errors.push(e) });
+stt.running = true; stt.rate = 16000; stt.send([new Float32Array(8000)]);
+stt.stop(); stt.running = true;
+resolveFetch(new Response(JSON.stringify({ text:'舊句子' }), {headers:{'content-type':'application/json'}}));
+await stt.chain;
+assert.deepEqual(texts, []); assert.deepEqual(errors, []);
+console.log('語音工作階段: 2 項通過');

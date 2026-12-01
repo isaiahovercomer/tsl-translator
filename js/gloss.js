@@ -1,3 +1,4 @@
+import { accessHeaders } from './access.js';
 // gloss.js — 中文句子 → 台灣手語詞序（Gloss）
 // 規則是從中正大學台灣手語線上辭典 546 句例句（手語語序 ↔ 中文）整理出來的：
 //   時間詞放最前面；否定（不、沒有）、助動詞（要、會、可以）、疑問詞（什麼、誰、哪裡）放句尾；
@@ -139,7 +140,7 @@ const isGrammar = w => DROP.has(w) || QWORD.has(w) || MODAL.has(w) || NEG.has(w)
 export async function aiGloss(text, hint, { timeout = 3500, endpoint = 'api/gloss' } = {}) {
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
   try {
-    const r = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, hint }), signal: ctl.signal });
+    const r = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json', ...accessHeaders() }, body: JSON.stringify({ text, hint }), signal: ctl.signal });
     if (!r.ok) return null;
     const j = await r.json();
     return Array.isArray(j.gloss) && j.gloss.length ? j.gloss.map(String) : null;
@@ -152,7 +153,7 @@ export async function aiFluent(words, { timeout = 4000, endpoint = 'api/fluent' 
   if (ws.length < 2) return ws[0] || null;
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
   try {
-    const r = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gloss: ws }), signal: ctl.signal });
+    const r = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json', ...accessHeaders() }, body: JSON.stringify({ gloss: ws }), signal: ctl.signal });
     if (!r.ok) return null;
     const j = await r.json();
     return typeof j.text === 'string' && j.text.trim() ? j.text.trim() : null;
@@ -167,7 +168,7 @@ export async function aiPick(cands, { scene = '', timeout = 5000, endpoint = 'ap
   if (cs.length === 1 && cs[0].length === 1) return { text: cs[0][0], pick: [cs[0][0]] };
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
   try {
-    const r = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cands: cs, scene }), signal: ctl.signal });
+    const r = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json', ...accessHeaders() }, body: JSON.stringify({ cands: cs, scene }), signal: ctl.signal });
     if (!r.ok) return null;
     const j = await r.json();
     if (typeof j.text !== 'string' || !j.text.trim()) return null;

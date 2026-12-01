@@ -1,3 +1,4 @@
+import { accessHeaders } from './access.js';
 // 雲端語音辨識（/api/stt，Cloudflare Workers AI 的 Whisper）
 // 麥克風 → 偵測有人說話 → 停頓約 0.7 秒就把這一句錄音（16kHz WAV）送上去辨識 → 照順序回傳文字
 // 每句會晚 1～3 秒，但比瀏覽器內建辨識穩，iPhone、LINE 內建瀏覽器都能用。
@@ -75,7 +76,7 @@ export class CloudSTT {
     // v0.20.1：最多等 15 秒（手機網路卡住時，不要讓後面每一句都排在它後面等）
     const session = this.session, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
     this.controllers.add(ctl);
-    const p = fetch(this.endpoint, { method: 'POST', headers: { 'content-type': 'audio/wav', 'x-prompt': encodeURIComponent(this.prev) }, body: wav, signal: ctl.signal })
+    const p = fetch(this.endpoint, { method: 'POST', headers: { 'content-type': 'audio/wav', 'x-prompt': encodeURIComponent(this.prev), ...accessHeaders() }, body: wav, signal: ctl.signal })
       .then(async r => {
         if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
         return (await r.json()).text || '';
