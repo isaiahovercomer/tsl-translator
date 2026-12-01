@@ -1,7 +1,8 @@
+import { setAccessCode } from './access.js';
 // app.js — 介面與流程
 import { FPS, CATS, catOf, decodeFeat, Recognizer, Segmenter, Spotter, tokenize, makeSample, sampleFrames, sampleAspect, estimateAspect, decodeFrames, handsActive as handsUp } from './core.js';
 import { AvatarPlayer, normalizeSeq, drawAvatar } from './avatar.js';
-import { Camera, extractFromFile, drawOverlay, preloadLandmarker } from './vision.js';
+import { Camera, extractFromFile, drawOverlay, preloadLandmarker, VISION_FILES } from './vision.js';
 import { ENV, escapeInApp, permState, permHelpHtml, mediaErr, initGuide, openGuide, guided, canInstall, install, onInstallChange } from './guide.js';
 escapeInApp();   // 在 LINE 裡打開：自動改用手機瀏覽器（LINE 內建瀏覽器不能用鏡頭和麥克風）
 import * as store from './store.js';
@@ -10,11 +11,11 @@ import { SCENES, SCENE_ORDER, sceneWords, CORE } from './scenes.js';
 import { initCollect, addLog, addCorrection, recStats, enableHelp, helpOn, noteMissing, addWish } from './collect.js';
 import { makeSpotter } from './spot-client.js';
 import { MODEL_VER, ORT_FILES } from './model.js';
-import { prefetch, markOffline, offlineInfo, onWifi } from './offline.js';
+import { prefetch, markOffline, offlineInfo, onWifi, verifyCached, clearOffline } from './offline.js';
 import { CloudSTT } from './stt.js';
 import { RealPlayer } from './realplayer.js';
 
-const VERSION = '0.20.1';
+const VERSION = '0.20.3';
 const $ = id => document.getElementById(id);
 const dictUrl = w => 'https://twtsl.ccu.edu.tw/search/manual?keyword=' + encodeURIComponent(w);   // 中正大學台灣手語線上辭典
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -920,6 +921,7 @@ route();
 loadCorpus().then(applyAvatar);
 // 收集模式（新增語料頁）
 // 幫忙改進辨識（設定頁）
+$('apiCode').oninput = e => setAccessCode(e.target.value);
 $('recLog').checked = !!S.recLog; $('recLog').onchange = e => { S.recLog = e.target.checked; saveS(); };
 // ---------- 離線準備（v0.18）----------
 // 情境詞（基本詞＋寒暄／聚會／召會）的手語骨架、辨識特徵、辨識模型 → 快取；full＝連 MediaPipe 手勢模型一起
@@ -934,8 +936,13 @@ async function goOffline(full, quiet) {
   if (offlineBusy || !samples.length) return; offlineBusy = true;
   const { words, urls } = offlineUrls(), el = $('offInfo'), btn = $('btnOffline');
   if (btn) btn.disabled = true;
-  if (full) try { preloadLandmarker(); } catch {}
-  const r = await prefetch(urls, (d, n, b) => { if (el && !quiet) el.textContent = `下載中 ${d}／${n}（${(b / 1048576).toFixed(1)} MB）…`; });
+  clearOffline();
+  const all = [...urls, ...VISION_FILES];
+  const r = await prefetch(all, (d, n, b) => { if (el && !quiet) el.textContent = `下載中 ${d}／${n}（${(b / 1048576).toFixed(1)} MB）…`; });
+  try {
+    if (!navigator.serviceWorker?.controller || !await verifyCached(all)) throw new Error('離線快取不完整');
+    await preloadLandmarker();
+  } catch { r.fail++; }
   offlineBusy = false; if (btn) btn.disabled = false;
   if (!r.fail) markOffline(VERSION, words.length, r.bytes);
   showOffline(r.fail ? `有 ${r.fail} 個檔案沒下載到（網路不穩？），可以再按一次` : null);
@@ -947,7 +954,7 @@ function showOffline(msg) {
 }
 $('btnOffline').onclick = () => goOffline(true, false);
 showOffline();
-// 有 Wi-Fi、還沒準備過這一版：開網頁 20 秒後在背景自動下載（不含 MediaPipe 模型，開鏡頭時才載）
+// 有 Wi-Fi、還沒準備過這一版：開網頁 20 秒後在背景自動下載（包含 MediaPipe 模型）
 setTimeout(() => { const o = offlineInfo(); if (onWifi() && (!o || o.ver !== VERSION)) goOffline(false, true); }, 20000);
 
 async function showRecStats() {

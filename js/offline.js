@@ -28,3 +28,9 @@ export function onWifi() {
   const c = navigator.connection;
   return !!(c && !c.saveData && (c.type === 'wifi' || c.type === 'ethernet'));
 }
+
+export async function verifyCached(urls) {
+  for (const url of urls) { const r = await caches.match(new URL(url, location.href).href); if (!r || !r.ok) return false; }
+  return true;
+}
+export function clearOffline() { try { localStorage.removeItem(KEY); } catch {} }

@@ -18,7 +18,9 @@ def handle(route):
         if path == 'api/collect':
             if route.request.method == 'GET' and 'stats' in url: return route.fulfill(status=200, content_type='application/json', body=json.dumps(STATS))
             if route.request.method == 'GET': return route.fulfill(status=200, content_type='application/json', body='{"ready":true,"code":false}')
-            posts.append(json.loads(route.request.post_data)); return route.fulfill(status=200, content_type='application/json', body='{"ok":true}')
+            posts.append(json.loads(route.request.post_data))
+            accepted = [{'index': i, 'id': str(x.get('id', ''))} for i, x in enumerate(posts[-1]['samples'])]
+            return route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'accepted': accepted, 'rejected': []}))
         if path.startswith('api/'): return route.fulfill(status=503, body='{}')
         f = ROOT / path
         if f.is_file(): return route.fulfill(status=200, body=f.read_bytes(), content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')

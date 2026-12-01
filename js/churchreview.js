@@ -1,3 +1,4 @@
+import { collectCode } from './collect.js';
 // 召會語料確認（v0.20）：江啟禎弟兄的手語影片自動切出的召會用語片段（tools/church_align.py → corpus/church/），
 // 人工看一看：✅ 是這個詞／❌ 不是，切點可以微調。
 //  - 確認的片段馬上存成這支手機的本機語料（召會生活用語），手譯員立刻用得到；
@@ -158,11 +159,13 @@ async function send() {
   $('chSend').disabled = true; $('chSend').textContent = '送出中…';
   try {
     const r = await fetch('/api/collect', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ signer: set.signer, hand: set.hand || 'right', consent: true, code: set.code || '', samples: l.map(x => ({ kind: 'label', ...x })) }) });
+      body: JSON.stringify({ signer: set.signer, hand: set.hand || 'right', consent: true, code: collectCode() || window.prompt('請輸入收集碼') || '', samples: l.map(x => ({ kind: 'label', ...x })) }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) throw new Error(j.error || r.status);
-    for (const x of l) L[x.term][x.id].sent = true;
-    save(); ctx.toast(`☁ 送出 ${l.length} 筆，謝謝！`);
+    if (!Array.isArray(j.accepted) || !Array.isArray(j.rejected)) throw new Error('伺服器未確認每筆資料');
+    for (const item of j.accepted) { const x = l[item.index]; if (x && x.id === item.id) L[x.term][x.id].sent = true; }
+    save();
+    ctx.toast(j.rejected.length ? '部分資料未上傳：' + j.rejected.map(x => `${x.id || '第 ' + (x.index + 1) + ' 筆'}：${x.reason}`).join('；') : `☁ 送出 ${j.accepted.length} 筆，謝謝！`, 8000);
   } catch (e) { ctx.toast('送出失敗：' + e.message + '（可以先按「下載確認檔」）', 4000); }
   $('chSend').textContent = '☁ 送出確認結果'; updatePending();
 }

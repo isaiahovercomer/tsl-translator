@@ -75,7 +75,8 @@ def handle(route):
     if path == 'api/collect':
         if route.request.method == 'POST':
             posted.append(json.loads(route.request.post_data))
-            return route.fulfill(status=200, content_type='application/json', body='{"ok":true,"n":1}')
+            accepted = [{'index': i, 'id': str(x.get('id', ''))} for i, x in enumerate(posted[-1]['samples'])]
+            return route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'accepted': accepted, 'rejected': []}))
         return route.fulfill(status=200, content_type='application/json', body='{"ready":true}')
     if path.startswith('api/'):
         return route.fulfill(status=503, body='{}')

@@ -5,6 +5,8 @@ const VER = '0.10.21';
 const CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/latest/holistic_landmarker.task';
 
+export const VISION_FILES = [`${CDN}/vision_bundle.mjs`, ...['vision_wasm_internal.js', 'vision_wasm_internal.wasm', 'vision_wasm_nosimd_internal.js', 'vision_wasm_nosimd_internal.wasm'].map(f => `${CDN}/wasm/${f}`), MODEL];
+
 async function create(delegate) {
   const { FilesetResolver, HolisticLandmarker } = await import(`${CDN}/vision_bundle.mjs`);
   const fs = await FilesetResolver.forVisionTasks(`${CDN}/wasm`);
@@ -21,7 +23,7 @@ export async function getLandmarker() {
 }
 // 先在背景載入模型（使用說明、按開始時就開始下載），鏡頭打開時直接拿來用
 let pre = null;
-export function preloadLandmarker() { if (!pre) pre = getLandmarker().catch(e => { pre = null; throw e; }); pre.catch(() => {}); }
+export function preloadLandmarker() { if (!pre) pre = getLandmarker().catch(e => { pre = null; throw e; }); pre.catch(() => {}); return pre; }
 function takeLandmarker() { const p = pre; pre = null; return p || getLandmarker(); }
 
 export function toFrame(r) {

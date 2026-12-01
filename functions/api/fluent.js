@@ -1,3 +1,4 @@
+import { guard, readLimited } from './_guard.js';
 // Cloudflare Pages Function：/api/fluent — 台灣手語詞序（辨識出來的手勢詞）→ 通順的中文句子，用 Cloudflare Workers AI
 // POST {gloss: string[]}  或  GET ?gloss=我/游泳/會   →  {text, model}
 // 做法：/api/gloss 的反方向。從中正辭典 546 句例句（gloss ↔ 中文）挑最像的 12 句當範例，請 AI 改寫成口語中文。
@@ -56,14 +57,15 @@ const parse = s => (s.split('\n').map(l => l.trim()).find(Boolean) || '')
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' } });
 
 export async function onRequest({ request, env }) {
-  if (request.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST' } });
+  if (request.method !== 'POST') return json({ error: '請用 POST' }, 405);
+  const denied = await guard(request, env, 'ai'); if (denied) return denied;
   if (!env.AI) return json({ error: 'Workers AI 尚未綁定（wrangler.toml [ai] binding = "AI"）' }, 503);
   const url = new URL(request.url);
   let words = [], cands = null, scene = '';
   const clean = a => a.map(w => String(w).trim()).filter(w => w && w !== '？' && w.length <= 8);
   if (request.method === 'POST') {
     try {
-      const b = await request.json();
+      const b = JSON.parse(new TextDecoder().decode(await readLimited(request, 32768)));
       if (Array.isArray(b.cands)) cands = b.cands.map(x => clean(Array.isArray(x) ? x : [x]).slice(0, 3)).filter(x => x.length).slice(0, 30);
       else words = Array.isArray(b.gloss) ? b.gloss : String(b.gloss || '').split(/[\/／]/);
       scene = String(b.scene || '').slice(0, 20);

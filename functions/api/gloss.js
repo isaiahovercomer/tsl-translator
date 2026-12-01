@@ -1,3 +1,4 @@
+import { guard, readLimited } from './_guard.js';
 // Cloudflare Pages Function：/api/gloss — 中文句子 → 台灣手語詞序（Gloss），用 Cloudflare Workers AI
 // POST {text, hint?: string[]}  或  GET ?text=…   →  {gloss: string[], model}
 // 做法（參考工研院：文字 → Gloss → 骨架）：從中正辭典 546 句例句挑最像的 10 句當範例，請 AI 照樣改寫。
@@ -66,11 +67,12 @@ function parse(s) {
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' } });
 
 export async function onRequest({ request, env }) {
-  if (request.method === 'OPTIONS') return new Response(null, { headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET,POST' } });
+  if (request.method !== 'POST') return json({ error: '請用 POST' }, 405);
+  const denied = await guard(request, env, 'ai'); if (denied) return denied;
   if (!env.AI) return json({ error: 'Workers AI 尚未綁定（wrangler.toml [ai] binding = "AI"）' }, 503);
   let text = '', hint = [];
   const loo = new URL(request.url).searchParams.has('loo');   // 評估用：不拿同一句當範例
-  if (request.method === 'POST') { try { const b = await request.json(); text = String(b.text || ''); hint = Array.isArray(b.hint) ? b.hint.map(String).slice(0, 40) : []; } catch {} }
+  if (request.method === 'POST') { try { const b = JSON.parse(new TextDecoder().decode(await readLimited(request, 32768))); text = String(b.text || ''); hint = Array.isArray(b.hint) ? b.hint.map(String).slice(0, 40) : []; } catch {} }
   else text = new URL(request.url).searchParams.get('text') || '';
   text = text.trim().slice(0, 200);
   if (!text) return json({ error: '缺少 text' }, 400);
@@ -92,7 +94,7 @@ export async function onRequest({ request, env }) {
   messages.push({ role: 'user', content: text + extra });
 
   const qm = new URL(request.url).searchParams.get('model');   // 評估用：指定模型
-  const models = qm && /^@cf\//.test(qm) ? [qm] : env.GLOSS_MODEL ? [env.GLOSS_MODEL, ...MODELS] : MODELS;
+  const models = qm && MODELS.includes(qm) ? [qm] : env.GLOSS_MODEL ? [env.GLOSS_MODEL, ...MODELS] : MODELS;
   let lastErr = '';
   for (const model of models) {
     try {
