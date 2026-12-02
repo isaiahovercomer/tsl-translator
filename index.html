@@ -239,12 +239,41 @@ body.f2f-on{overflow:hidden}
 .ch-yt iframe{width:100%;height:100%;border:0}
 .ch-sub{font-size:18px;line-height:1.6}.ch-sub mark{background:var(--gold);color:#fff;border-radius:4px;padding:0 3px}
 @media (max-width:640px){.ch-grid{grid-template-columns:1fr}}
+
+/* 介面尺度與互動狀態 */
+:root{--primary:#2f3343;--secondary:#8a622e;--danger:#a32f25;--neutral-100:#f8f5ef;--neutral-300:#d8d0c1;--neutral-700:#595e6c;--radius-sm:10px;--radius-md:16px;--radius-pill:999px;--shadow-card:0 4px 18px rgba(47,51,67,.06);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--text-sm:14px;--text-base:16px;--text-lg:20px;--muted:#61646c}
+html{scroll-padding-top:110px}
+header{box-shadow:0 3px 14px rgba(20,23,34,.15)}
+nav a{min-height:44px;display:inline-flex;align-items:center}
+main{padding-top:var(--space-4)}
+.card{border-radius:var(--radius-md);padding:var(--space-4);box-shadow:var(--shadow-card)}
+.card h2{font-size:18px;line-height:1.35;margin-bottom:var(--space-3)}
+button,.btn{min-height:44px;justify-content:center;font-weight:600;transition:background-color .15s,border-color .15s,box-shadow .15s}
+button:not(:disabled):hover,.btn:hover{background:#f1ede5}
+button.primary:not(:disabled):hover,.btn.primary:hover{background:#444b61}
+button.big:not(:disabled):hover{background:#a57238;border-color:#a57238}
+button.ghost:not(:disabled):hover{background:rgba(255,255,255,.18)}
+button:not(:disabled):active,.btn:active{transform:translateY(1px)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.danger{color:var(--danger);border-color:#c98279;background:#fff}
+button.danger:hover{background:#fff0ee}
+:focus-visible{outline:3px solid #b36b12;outline-offset:3px}
+input[type=text],input[type=url],input[type=search],input[type=password],textarea,select{font:inherit;border:1px solid #bcb5a9;border-radius:var(--radius-sm);padding:10px 12px;background:#fff;color:var(--ink);min-width:0;max-width:100%;min-height:44px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);flex:none}
+.hero{padding:var(--space-6);gap:var(--space-6)}
+.hero h2{line-height:1.25}
+.hero button.big{background:#b47a38;border-color:#b47a38}
+.qempty,.preview{border-radius:var(--radius-md)}
+.toast{overflow-wrap:anywhere}
+@media(max-width:520px){main{padding-left:12px;padding-right:12px}.hero{padding:20px}.hero-art{width:42%;max-width:150px}.row>.grow{flex-basis:100%}.card{padding:14px}.guide-foot button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
 </style>
 </head>
 <body>
 <header>
   <h1><img src="icons/icon.svg" alt="">主恢復台灣手語對話翻譯</h1>
-  <nav>
+  <nav aria-label="主要導覽">
     <a href="#talk" data-v="talk">💬 對話</a>
     <a href="#corpus" data-v="corpus">📚 語料庫</a>
     <a href="#add" data-v="add">➕ 新增語料</a>
@@ -302,7 +331,7 @@ body.f2f-on{overflow:hidden}
         <button id="btnPause" title="暫停／繼續（鍵盤 P）">⏸ 暫停</button>
         <button id="btnNext" title="下一句（空白鍵或 →）">⏭ 下一句</button>
         <button id="btnReplay" title="重播這一句（鍵盤 R）">🔁 重播</button>
-        <button id="btnClearQ" title="清掉還沒比的句子">🧹 清除</button>
+        <button class="danger" id="btnClearQ" title="清掉還沒比的句子">🧹 清除</button>
       </div>
       <div class="muted" id="queueInfo" style="font-size:.85em;min-height:1.2em"></div>
       <div class="row">
@@ -310,7 +339,7 @@ body.f2f-on{overflow:hidden}
         <button id="btnFlip" title="把人像轉 180 度，給坐對面的人看">🔄 轉向對面</button>
       </div>
       <div class="row">
-        <input type="text" id="typeText" class="grow" placeholder="也可以打字測試，例如：你好 謝謝">
+        <input type="text" id="typeText" aria-label="輸入文字測試手語翻譯" class="grow" placeholder="也可以打字測試，例如：你好 謝謝">
         <button id="btnType">▶ 比給我看</button>
       </div>
       <div class="status" id="avatarStatus"></div>
@@ -323,7 +352,7 @@ body.f2f-on{overflow:hidden}
       <div class="chips" id="signChips"></div>
       <div class="sentence" id="signSentence"></div>
       <div class="row">
-        <label class="grow" style="flex:1 1 100%">情境：<select id="scene" title="只在這個情境常用的詞裡找，比較準"></select> <small class="muted" id="sceneInfo"></small></label>
+        <label class="grow" style="flex:1 1 100%">情境：<select id="scene" title="只在這個情境常用的詞裏找，比較準"></select> <small class="muted" id="sceneInfo"></small></label>
         <select id="speakMode" title="辨識出來的手語怎麼唸" style="flex:1 1 100%">
           <option value="smart">AI 挑詞：每個手勢留 3 個候選，AI 挑通順的句子再唸（建議）</option>
           <option value="word">連續：比一個詞就唸一個詞（不用停）</option>
@@ -335,7 +364,7 @@ body.f2f-on{overflow:hidden}
       <div class="row">
         <button class="primary" id="btnCam">📷 開啟鏡頭</button>
         <button id="btnSpeak">🔊 唸出來</button>
-        <button id="btnClear">清除</button>
+        <button class="danger" id="btnClear">清除</button>
       </div>
       <div class="signlog" id="signLog" hidden></div>
       <div class="status" id="camStatus"></div>
@@ -351,7 +380,7 @@ body.f2f-on{overflow:hidden}
     <div class="muted" id="corpusStats">載入中…</div>
     <div class="row">
       <select id="corpusCat"><option value="">全部分類</option><option value="general">一般生活用語</option><option value="church">召會生活用語</option></select>
-      <input type="search" id="corpusSearch" class="grow" placeholder="搜尋詞彙">
+      <input type="search" id="corpusSearch" aria-label="搜尋語料詞彙" class="grow" placeholder="搜尋詞彙">
     </div>
     <div class="preview" id="previewBox" hidden>
       <h2 id="wordTitle">選一個詞預覽</h2>
@@ -406,7 +435,7 @@ body.f2f-on{overflow:hidden}
     </div>
     <div class="card">
       <h2>🎞️ 上傳影片檔</h2>
-      <p class="muted">手機或電腦裡的手語影片都可以。在這台裝置上分析成骨架資料，影片不會上傳、也不會保存。</p>
+      <p class="muted">手機或電腦裏的手語影片都可以。在這台裝置上分析成骨架資料，影片不會上傳、也不會保存。</p>
       <label class="btn primary">選擇影片<input type="file" id="videoFile" accept="video/*" hidden></label>
       <progress id="extractProg" value="0" max="1" hidden></progress>
       <div class="status" id="extractStatus"></div>
@@ -453,7 +482,7 @@ body.f2f-on{overflow:hidden}
 <section class="view" id="v-church">
   <div class="card">
     <h2>🙏 召會語料確認</h2>
-    <p class="muted">這些片段是程式從江啟禎弟兄的手語影片自動切出來的：同一個詞出現在很多句字幕裡，找出這些句子裡都有、別的句子沒有的手勢。請看手譯員比的（可以按「看原影片這一段」對照），是這個詞就按 ✅，不是按 ❌，切得太短或太長可以調切點。按 ✅ 的片段這支手機馬上就能用；送出後，每天會自動收進共用的「召會生活用語」。每個詞有 3 段算完成。電腦上可以用鍵盤：Y＝是、N＝不是、→＝下一段、R＝重播。</p>
+    <p class="muted">這些片段是程式從江啟禎弟兄的手語影片自動切出來的：同一個詞出現在很多句字幕裏，找出這些句子裏都有、別的句子沒有的手勢。請看手譯員比的（可以按「看原影片這一段」對照），是這個詞就按 ✅，不是按 ❌，切得太短或太長可以調切點。按 ✅ 的片段這支手機馬上就能用；送出後，每天會自動收進共用的「召會生活用語」。每個詞有 3 段算完成。電腦上可以用鍵盤：Y＝是、N＝不是、→＝下一段、R＝重播。</p>
     <div class="muted" id="chStat"></div>
     <div class="chips" id="chTerms"></div>
     <div class="row"><a class="btn" href="#add">← 回新增語料</a></div>
@@ -509,7 +538,7 @@ body.f2f-on{overflow:hidden}
       <details class="adv"><summary>進階設定</summary>
       <div class="row"><label class="grow">語音辨識（聽人說話 → 文字）：<select id="sttEngine" style="width:100%">
         <option value="cloud">雲端 Whisper（穩、台灣口音和召會用語較準，每句晚 1～3 秒）</option>
-        <option value="browser">瀏覽器內建（即時，但容易斷、LINE 裡不能用）</option></select></label></div>
+        <option value="browser">瀏覽器內建（即時，但容易斷、LINE 裏不能用）</option></select></label></div>
       <div class="row"><label class="grow">中文 → 手語詞序：<select id="glossMode" style="width:100%">
         <option value="ai">AI 調整成台灣手語語序（離線或太慢時用規則）</option>
         <option value="rule">規則調整（時間詞放前、否定／疑問放後，不用網路）</option>
@@ -532,12 +561,12 @@ body.f2f-on{overflow:hidden}
       <ol>
         <li><b>開始對話</b>：在「對話」按「▶ 開始對話」，把手機立起來（可靠在杯子或手機架上），螢幕和前鏡頭對著聽損者。</li>
         <li><b>聽人說話</b>：在手機旁邊正常說話，講完一句稍停一下；字幕出現在下方，手譯員把它比成台灣手語。左上角「🎤 聽到聲音」亮起，表示手機有收到。</li>
-        <li><b>聽損者比手語</b>：對著鏡頭比，左上角「📷 看到手」亮起表示有拍到。<b>比慢一點、詞和詞之間手稍停</b>；每個手勢會留 3 個候選詞，一句比完（手放下或停一下）由 AI 挑出最通順的句子再唸出來。先選好<b>情境</b>（寒暄常用／聚會／召會生活），只在常用詞裡找，比較準也比較快。</li>
+        <li><b>聽損者比手語</b>：對著鏡頭比，左上角「📷 看到手」亮起表示有拍到。<b>比慢一點、詞和詞之間手稍停</b>；每個手勢會留 3 個候選詞，一句比完（手放下或停一下）由 AI 挑出最通順的句子再唸出來。先選好<b>情境</b>（寒暄常用／聚會／召會生活），只在常用詞裏找，比較準也比較快。</li>
         <li><b>會議一直講</b>：手譯員會照順序一句一句比；按 ⏸ 暫停、⏭ 跳下一句。字太小可按「Aa」放大。</li>
-        <li>認錯的手語詞（紅色）可以在「分開操作」裡點一下改成正確的詞。</li>
+        <li>認錯的手語詞（紅色）可以在「分開操作」裏點一下改成正確的詞。</li>
       </ol>
       <p class="muted">語料庫已有中正大學台灣手語線上辭典約 3,500 個詞，還可以自己錄、上傳影片或貼 YouTube 網址增加（「新增語料」）。</p>
-      <p class="muted">以<b>台灣手語（自然手語）</b>為主。手語的詞序和中文不同，會先用 AI 調整成台灣手語語序再比（設定裡可改）。</p>
+      <p class="muted">以<b>台灣手語（自然手語）</b>為主。手語的詞序和中文不同，會先用 AI 調整成台灣手語語序再比（設定裏可改）。</p>
       <p class="muted">隱私：所有影片只在裝置上（或雲端分析時暫存）轉成骨架點，原始影像不保存。</p>
       <p class="muted">建議用 Chrome（Android／電腦）。iPhone 請用 Safari，並「加入主畫面」。<a href="#" onclick="document.getElementById('btnGuide').click();return false">重新看使用說明</a></p>
       <p class="muted" id="verInfo"></p>
