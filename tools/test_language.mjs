@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { detectLanguage } from '../js/language.js';
+assert.equal(detectLanguage(['zh-TW']), 'zh');
+assert.equal(detectLanguage(['zh-Hans']), 'zh');
+assert.equal(detectLanguage(['en-US', 'zh-HK']), 'zh');
+assert.equal(detectLanguage(['en-US']), 'en');
+assert.equal(detectLanguage(['ja-JP']), 'en');
+assert.equal(detectLanguage([], 'zh'), 'zh');
+assert.equal(detectLanguage([], 'ko'), 'en');
+console.log('語言偵測: 7 項通過');
