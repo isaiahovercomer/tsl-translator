@@ -15,7 +15,7 @@ import { prefetch, markOffline, offlineInfo, onWifi, verifyCached, clearOffline 
 import { CloudSTT } from './stt.js';
 import { RealPlayer } from './realplayer.js';
 
-const VERSION = '0.20.3';
+const VERSION = '0.20.4';
 const $ = id => document.getElementById(id);
 const dictUrl = w => 'https://twtsl.ccu.edu.tw/search/manual?keyword=' + encodeURIComponent(w);   // 中正大學台灣手語線上辭典
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -918,7 +918,11 @@ showModelState(); $('verInfo').textContent = '版本 ' + VERSION; $('verFoot').t
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 route();
-loadCorpus().then(applyAvatar);
+// Let the first screen render before loading the large 3D interpreter.
+loadCorpus().then(() => {
+  if ('requestIdleCallback' in window) requestIdleCallback(() => applyAvatar(), { timeout: 2000 });
+  else setTimeout(applyAvatar, 250);
+});
 // 收集模式（新增語料頁）
 // 幫忙改進辨識（設定頁）
 $('apiCode').oninput = e => setAccessCode(e.target.value);

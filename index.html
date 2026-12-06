@@ -29,6 +29,7 @@
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
 header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px 0}
 header h1{margin:0 0 6px;font-size:18px;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+ .header-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.header-title h1{min-width:0}.lang-toggle{min-width:56px;min-height:44px;flex:none}.guide-lang{position:absolute;top:10px;right:70px}.guide-card{padding-top:62px}
 header h1 img{width:26px;height:26px}
 nav{display:flex;gap:4px;overflow-x:auto}
 nav a{color:#cfd2dc;text-decoration:none;padding:8px 12px;border-radius:10px 10px 0 0;white-space:nowrap;font-size:15px}
@@ -272,7 +273,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);flex:non
 </head>
 <body>
 <header>
-  <h1><img src="icons/icon.svg" alt="">主恢復台灣手語對話翻譯</h1>
+  <div class="header-title"><h1><img src="icons/icon.svg" alt="">主恢復台灣手語對話翻譯</h1><button id="langToggle" class="lang-toggle" type="button" aria-label="Switch interface language">中／EN</button></div>
   <nav aria-label="主要導覽">
     <a href="#talk" data-v="talk">💬 對話</a>
     <a href="#corpus" data-v="corpus">📚 語料庫</a>
@@ -606,6 +607,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);flex:non
 <!-- 第一次使用說明 -->
 <div id="guide" class="guide" hidden>
   <div class="guide-card">
+    <button class="guide-lang lang-toggle" id="guideLangToggle" type="button" aria-label="Switch interface language">中／EN</button>
     <button class="guide-skip" id="guideSkip">略過</button>
     <div class="gpage" data-p="hello">
       <div class="gicon">🤟</div>
@@ -694,6 +696,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);flex:non
     <div class="wpick-note">改正會存成這支手機的語料，之後就認得</div>
   </div>
 </div>
+<script type="module" src="js/interface-language.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
