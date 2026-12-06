@@ -41,6 +41,9 @@ with sync_playwright() as p:
             page.evaluate("location.hash = 'talk'; document.querySelector('#signSentence').textContent = '你好';")
             page.wait_for_timeout(100)
             assert page.locator('#signSentence').inner_text() == '你好'
+            page.evaluate("document.querySelector('#colProg').textContent = '聚會（單詞）・第 2／10 個（大家已錄 3 次、2 人）'")
+            page.wait_for_timeout(100)
+            assert 'Meetings' in page.locator('#colProg').text_content()
         assert not errors, errors
         context.close()
     context = browser.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})

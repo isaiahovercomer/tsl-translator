@@ -21,6 +21,11 @@ function translate(value, parent) {
   if (id === 'btnMoreWords') en = key.replace(/^顯示更多（還有 (\d+) 個詞）$/, 'Show more ($1 words remaining)');
   if (id === 'verInfo') en = key.replace(/^版本 /, 'Version ');
   if (id === 'verFoot' || id === 'f2fVer') en = key.replace(/^.*・版本 /, 'Taiwan Sign Language Conversation · Version ');
+  if (id === 'colProg') {
+    const match = key.match(/^(.*?)・第 (\d+)／(\d+) 個(?:（大家已錄 (\d+) 次、(\d+) 人）)?$/);
+    if (match) en = `${EN[match[1]] || match[1]} · ${match[2]}/${match[3]}` + (match[4] ? ` (${match[4]} recordings from ${match[5]} people)` : '');
+  }
+  if (parent?.matches('#wordList .muted')) en = key.replace(/^(⛪ )?(\d+) 筆$/, (_, icon = '', count) => `${icon}${count} samples`);
   if (id === 'colPending') {
     const match = key.match(/^這支手機已經錄了 (\d+) 次(?:，還有 (\d+) 次沒上傳|，都上傳了)(.*)$/);
     if (match) en = `${match[1]} recordings on this phone; ${match[2] ? match[2] + ' waiting to upload' : 'all uploaded'}.` + (match[3] ? ' Upload is unavailable; use Download backup to save the data.' : '');
@@ -48,7 +53,7 @@ function translate(value, parent) {
 function textNode(node) {
   const parent = node.parentElement;
   if (!parent || parent.closest('script,style,textarea')) return;
-  if (parent.closest(content) && !parent.matches('#wordTitle a, #sampleList .tag, #sampleList button')) {
+  if (parent.closest(content) && !parent.matches('#wordTitle a, #sampleList .tag, #sampleList button, #wordList .muted')) {
     const saved = originals.get(node);
     const placeholder = parent.hasAttribute('data-i18n-placeholder');
     if (!placeholder && !(saved && (node.data === saved.zh || node.data === saved.en))) return;
