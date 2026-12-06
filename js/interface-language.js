@@ -15,6 +15,10 @@ function translate(value, parent) {
   const key = normal(value);
   let en = EN[key];
   const id = parent?.id;
+  if (!en && id === 'toast') {
+    const prefix = Object.keys(EN).filter(k => k.length >= 4 && /[：:]$/.test(k) && key.startsWith(k)).sort((a, b) => b.length - a.length)[0];
+    if (prefix) en = EN[prefix].trimEnd() + ' ' + key.slice(prefix.length).trimStart();
+  }
   if (id === 'speechText' || parent?.parentElement?.id === 'speechText') en = EN[key];
   if (id === 'avatarStatus') en = key.replace(/^語料庫：(\d+) 個詞、(\d+) 筆樣本$/, 'Corpus: $1 words, $2 samples');
   if (id === 'corpusStats') en = key.replace(/^(\d+) 個詞、(\d+) 筆樣本（共用 (\d+)、本機 (\d+)）・一般生活用語 (\d+) 詞、召會生活用語 (\d+) 詞$/, '$1 words, $2 samples ($3 shared, $4 local) · $5 everyday words, $6 church life words');

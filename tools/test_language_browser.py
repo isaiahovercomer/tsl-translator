@@ -44,6 +44,10 @@ with sync_playwright() as p:
             page.evaluate("document.querySelector('#colProg').textContent = '聚會（單詞）・第 2／10 個（大家已錄 3 次、2 人）'")
             page.wait_for_timeout(100)
             assert 'Meetings' in page.locator('#colProg').text_content()
+            page.evaluate("document.querySelector('#toast').textContent = '3D 人像載入失敗，先用 2D 人像：WebGL unavailable'")
+            page.wait_for_timeout(100)
+            assert 'WebGL unavailable' in page.locator('#toast').text_content()
+            assert '3D interpreter' in page.locator('#toast').text_content()
         assert not errors, errors
         context.close()
     context = browser.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})
