@@ -3,7 +3,9 @@ import { EN } from './translations.js';
 import { PATTERNS } from './translation-patterns.js';
 const patterns = PATTERNS.map(([parts, result]) => ({ regex: new RegExp('^' + parts.map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([\\s\\S]*?)') + '$'), result }));
 
-let lang = preferredLanguage(localStorage, navigator.languages, navigator.language);
+let storage;
+try { storage = window.localStorage; } catch {}
+let lang = preferredLanguage(storage, navigator.languages, navigator.language);
 const originals = new WeakMap();
 // These regions contain signed words, speech, or user-provided data, not UI copy.
 const content = '#wordList, #sampleList, #speechText, #speechChips, #signChips, #signSentence, #signLog, #f2fHear, #f2fSign, #transcript, #wordTitle, #colWord';
@@ -19,6 +21,15 @@ function translate(value, parent) {
   if (id === 'btnMoreWords') en = key.replace(/^顯示更多（還有 (\d+) 個詞）$/, 'Show more ($1 words remaining)');
   if (id === 'verInfo') en = key.replace(/^版本 /, 'Version ');
   if (id === 'verFoot' || id === 'f2fVer') en = key.replace(/^.*・版本 /, 'Taiwan Sign Language Conversation · Version ');
+  if (id === 'colPending') {
+    const match = key.match(/^這支手機已經錄了 (\d+) 次(?:，還有 (\d+) 次沒上傳|，都上傳了)(.*)$/);
+    if (match) en = `${match[1]} recordings on this phone; ${match[2] ? match[2] + ' waiting to upload' : 'all uploaded'}.` + (match[3] ? ' Upload is unavailable; use Download backup to save the data.' : '');
+  }
+  if (id === 'permCam' || id === 'permMic') {
+    const status = { '尚未允許': 'not granted', '尚未確認': 'not checked', '✅ 已允許': '✅ allowed', '❌ 被拒絕': '❌ denied', '⚠️ 不支援': '⚠️ unsupported', '⚠️ 無法使用': '⚠️ unavailable' };
+    const value = key.split('：')[1];
+    if (status[value]) en = (id === 'permCam' ? '📷 Camera: ' : '🎤 Microphone: ') + status[value];
+  }
   if (id === 'engInfo') en = key.replace('手語辨識方式：', 'Sign recognition: ').replace('辨識模型（開鏡頭時載入）', 'Recognition model (loads when camera starts)');
   if (id === 'rawList' || parent?.closest('#rawList')) en = (en || key).replace(/^(\d+) 秒・已標 (\d+) 段$/, '$1 seconds · $2 segments labeled');
   if (key.startsWith('🙏 召會語料確認（')) en = '🙏 Review church life signs (' + key.slice(key.indexOf('（') + 1).replace('弟兄的手語影片）', '’s sign language videos)');
@@ -37,9 +48,9 @@ function translate(value, parent) {
 function textNode(node) {
   const parent = node.parentElement;
   if (!parent || parent.closest('script,style,textarea')) return;
-  if (parent.closest(content)) {
+  if (parent.closest(content) && !parent.matches('#wordTitle a, #sampleList .tag, #sampleList button')) {
     const saved = originals.get(node);
-    const placeholder = parent.closest('#speechText') && normal(node.data) === '按「開始聆聽」，說話就會即時轉成手語';
+    const placeholder = parent.hasAttribute('data-i18n-placeholder');
     if (!placeholder && !(saved && (node.data === saved.zh || node.data === saved.en))) return;
   }
   let state = originals.get(node);
@@ -50,7 +61,8 @@ function textNode(node) {
   if (node.data !== value) node.data = value;
 }
 function element(el) {
-  if (el.closest('script,style,' + content)) return;
+  if (el.closest('script,style')) return;
+  if (el.closest(content) && !el.matches('#sampleList button, #wordTitle a')) return;
   for (const attr of attrs) {
     if (!el.hasAttribute(attr)) continue;
     const key = `data-i18n-${attr}`, current = el.getAttribute(attr);
@@ -88,6 +100,6 @@ function render() {
   observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: attrs });
 }
 for (const id of ['langToggle', 'guideLangToggle']) document.getElementById(id).addEventListener('click', () => {
-  lang = lang === 'zh' ? 'en' : 'zh'; setLanguage(localStorage, lang); render();
+  lang = lang === 'zh' ? 'en' : 'zh'; setLanguage(storage, lang); render();
 });
 render();

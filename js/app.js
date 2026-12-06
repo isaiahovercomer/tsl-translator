@@ -559,7 +559,7 @@ function enterF2F() {
   if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('portrait')).catch(() => {});
   else if (el.webkitRequestFullscreen) try { el.webkitRequestFullscreen(); } catch {}
   lockWake(); f2fSize(); f2fUpdate(); renderLog(); requestAnimationFrame(f2fLayout);
-  if (!$('f2fHear').textContent) $('f2fHear').innerHTML = '<span class="interim">按「▶ 開始」：手機會一面聽人說話、一面看你比手語</span>';
+  if (!$('f2fHear').textContent) $('f2fHear').innerHTML = '<span class="interim" data-i18n-placeholder>按「▶ 開始」：手機會一面聽人說話、一面看你比手語</span>';
   if (location.hash !== '#f2f') history.pushState({ f2f: 1 }, '', '#f2f');
 }
 function exitF2F(fromPop) {
@@ -920,8 +920,16 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 route();
 // Let the first screen render before loading the large 3D interpreter.
 loadCorpus().then(() => {
-  if ('requestIdleCallback' in window) requestIdleCallback(() => applyAvatar(), { timeout: 2000 });
-  else setTimeout(applyAvatar, 250);
+  const start = () => {
+    if ('requestIdleCallback' in window) requestIdleCallback(() => applyAvatar(), { timeout: 2000 });
+    else setTimeout(applyAvatar, 250);
+  };
+  const guide = $('guide');
+  if (guide.hidden) start();
+  else {
+    const observer = new MutationObserver(() => { if (guide.hidden) { observer.disconnect(); start(); } });
+    observer.observe(guide, { attributes: true, attributeFilter: ['hidden'] });
+  }
 });
 // 收集模式（新增語料頁）
 // 幫忙改進辨識（設定頁）
