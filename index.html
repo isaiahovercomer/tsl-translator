@@ -214,13 +214,13 @@ body.f2f-on{overflow:hidden}
 .f2f-status{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 74px);margin:0 auto;width:max-content;max-width:90%;z-index:4;padding:6px 14px;border-radius:99px;font-size:14px;color:#1d2130;background:#ffd38a}
 .f2f-bar{flex:none;display:flex;gap:8px;justify-content:center;padding:10px 10px calc(env(safe-area-inset-bottom) + 4px);background:#262b3d}
 .f2f-bar button{font-size:18px;padding:6px 10px 5px;background:#384058;color:#fff;border-color:#4b5470;min-width:48px;justify-content:center;white-space:nowrap;flex-direction:column;gap:1px;line-height:1.1;-webkit-touch-callout:none;user-select:none}
-.f2f-bar button b{font-weight:400}.f2f-bar button span{font-size:11px;color:#cfd5e6}
+.f2f-bar button b{font-weight:400}.f2f-bar button span{font-size:12px;color:#cfd5e6}
 .f2f-bar button.primary,.f2f-bar button.rec{flex-direction:row;gap:6px}.f2f-bar button.primary span,.f2f-bar button.rec span{font-size:18px;color:#fff}
 .f2f-bar button.primary{background:var(--gold);color:#fff;border-color:var(--gold);flex:1;max-width:240px;font-weight:700}
 .f2f-bar button.rec{background:var(--brick);border-color:var(--brick);color:#fff;flex:1;max-width:240px}
 #f2fScene{font-size:15px;padding:10px 8px}
 @media (max-width:420px){.f2f-bar{gap:5px;padding-left:6px;padding-right:6px}.f2f-bar button{padding:6px 7px 5px;min-width:44px}}
-.f2f-ver{flex:none;text-align:center;font-size:10px;color:#7c849c;padding-bottom:calc(env(safe-area-inset-bottom) + 2px);background:#262b3d}
+.f2f-ver{flex:none;text-align:center;font-size:12px;color:#7c849c;padding-bottom:calc(env(safe-area-inset-bottom) + 2px);background:#262b3d}
 @media (orientation:landscape){
   #f2f{display:grid;grid-template-columns:1fr minmax(260px,38%);grid-template-rows:1fr auto auto;grid-template-areas:"stage caps" "stage bar" "stage ver"}
   .f2f-stage{grid-area:stage}.f2f-bar{grid-area:bar}.f2f-ver{grid-area:ver}
@@ -230,7 +230,7 @@ body.f2f-on{overflow:hidden}
   .f2f-pip{width:auto;height:34vh;max-width:none;right:auto;left:calc(env(safe-area-inset-left) + 8px);bottom:8px}
   .f2f-tip{right:auto;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(34vh + 16px)}
   .f2f-lights{left:auto;right:calc(38% + 8px);align-items:flex-end}
-  .f2f-bar{gap:4px;padding-left:6px;padding-right:6px}.f2f-bar button{font-size:16px;padding:5px 6px 4px;min-width:0;flex:0 1 auto}.f2f-bar button span{font-size:10px}
+  .f2f-bar{gap:4px;padding-left:6px;padding-right:6px}.f2f-bar button{font-size:16px;padding:5px 6px 4px;min-width:0;flex:0 1 auto}.f2f-bar button span{font-size:12px}
   .f2f-bar button.primary,.f2f-bar button.rec{flex:1 0 auto;min-width:76px;padding:5px 8px}.f2f-bar button.primary span,.f2f-bar button.rec span{font-size:16px}
 }
 .stage .realcap{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);background:rgba(30,34,48,.8);color:#fff;font-weight:700;padding:.2em .8em;border-radius:99px;font-size:1.3em}.stage .realcap:empty{display:none}.stage.skel .realcap{display:none}.qbar select{flex:1 1 100%}
@@ -273,7 +273,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);flex:non
 </head>
 <body>
 <header>
-  <div class="header-title"><h1><img src="icons/icon.svg" alt="">主恢復台灣手語對話翻譯</h1><button id="langToggle" class="lang-toggle" type="button" aria-label="Switch interface language">中／EN</button></div>
+  <div class="header-title"><h1><img src="icons/icon.svg" alt="">主恢復台灣手語對話翻譯</h1><button id="langToggle" class="lang-toggle" type="button" aria-label="Switch interface language">中 / EN</button></div>
   <nav aria-label="主要導覽">
     <a href="#talk" data-v="talk">💬 對話</a>
     <a href="#corpus" data-v="corpus">📚 語料庫</a>
@@ -575,7 +575,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);flex:non
   </div>
 </section>
 </main>
-<footer class="verfoot" id="verFoot"></footer>
+<footer class="verfoot"><span id="verFoot"></span> · <a href="https://isaiah-hub.pages.dev/" style="color:inherit;text-decoration:underline">網頁總覽</a></footer>
 <!-- 收集模式（js/collect.js） -->
 <div id="collect" hidden>
   <div class="col-setup" id="colSetup">
@@ -607,7 +607,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary);flex:non
 <!-- 第一次使用說明 -->
 <div id="guide" class="guide" hidden>
   <div class="guide-card">
-    <button class="guide-lang lang-toggle" id="guideLangToggle" type="button" aria-label="Switch interface language">中／EN</button>
+    <button class="guide-lang lang-toggle" id="guideLangToggle" type="button" aria-label="Switch interface language">中 / EN</button>
     <button class="guide-skip" id="guideSkip">略過</button>
     <div class="gpage" data-p="hello">
       <div class="gicon">🤟</div>

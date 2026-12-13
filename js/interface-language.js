@@ -24,7 +24,7 @@ function translate(value, parent) {
   if (id === 'corpusStats') en = key.replace(/^(\d+) 個詞、(\d+) 筆樣本（共用 (\d+)、本機 (\d+)）・一般生活用語 (\d+) 詞、召會生活用語 (\d+) 詞$/, '$1 words, $2 samples ($3 shared, $4 local) · $5 everyday words, $6 church life words');
   if (id === 'btnMoreWords') en = key.replace(/^顯示更多（還有 (\d+) 個詞）$/, 'Show more ($1 words remaining)');
   if (id === 'verInfo') en = key.replace(/^版本 /, 'Version ');
-  if (id === 'verFoot' || id === 'f2fVer') en = key.replace(/^.*・版本 /, 'Taiwan Sign Language Conversation · Version ');
+  if (id === 'verFoot' || id === 'f2fVer') en = key.replace(/^主恢復台灣手語對話翻譯 v(\S+)（(.*)）$/, 'Taiwan Sign Language Conversation v$1 ($2)');
   if (id === 'colProg') {
     const match = key.match(/^(.*?)・第 (\d+)／(\d+) 個(?:（大家已錄 (\d+) 次、(\d+) 人）)?$/);
     if (match) en = `${EN[match[1]] || match[1]} · ${match[2]}/${match[3]}` + (match[4] ? ` (${match[4]} recordings from ${match[5]} people)` : '');
