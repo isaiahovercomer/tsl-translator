@@ -236,14 +236,14 @@ async function renderStats() {
   const done = rows.filter(r => r.c.n >= N && r.c.p >= Pp).length;
   const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   const ppl = st ? Object.keys(st.signers || {}).filter(x => (st.signers[x].n || 0) > 0).length : 0;
-  const head = st ? `<div class="cs-sum">大家一共錄了 <b>${st.samples}</b> 次、<b>${ppl}</b> 人${st.updated ? `<span class="muted">（更新 ${new Date(st.updated).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}）</span>` : ''}</div>`
+  const head = st ? `<div class="cs-sum">大家一共錄了 <b>${esc(st.samples)}</b> 次、<b>${ppl}</b> 人${st.updated ? `<span class="muted">（更新 ${new Date(st.updated).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}）</span>` : ''}</div>`
     : '<div class="cs-sum muted">讀不到大家的統計（沒網路？），下面只算這支手機錄的</div>';
   el.innerHTML = head +
     `<div class="cs-sum">「${esc(LISTS[key])}」目標每個 ${N} 次、${Pp} 人：達標 <b>${done}</b>／${rows.length}` +
     (rows.length - done ? `；最缺：${rows.filter(r => !(r.c.n >= N && r.c.p >= Pp)).slice(0, 5).map(r => esc(r.it.prompt)).join('、')}` : ' 🎉') + '</div>' +
     '<table>' + rows.map(({ it, c }) => {
       const f = Math.min(1, (Math.min(1, c.n / N) + Math.min(1, c.p / Pp)) / 2), cls = f >= 1 ? 'ok' : f >= 0.5 ? 'mid' : '';
-      return `<tr><td class="w">${esc(it.prompt)}</td><td><div class="bar"><i class="${cls}" style="width:${Math.max(4, f * 100)}%"></i></div></td><td>${c.n} 次</td><td>${c.p} 人</td><td class="me">${c.me ? '你 ' + c.me : ''}</td></tr>`;
+      return `<tr><td class="w">${esc(it.prompt)}</td><td><div class="bar"><i class="${cls}" style="width:${Math.max(4, f * 100)}%"></i></div></td><td>${esc(c.n)} 次</td><td>${esc(c.p)} 人</td><td class="me">${c.me ? '你 ' + esc(c.me) : ''}</td></tr>`;
     }).join('') + '</table>';
 }
 

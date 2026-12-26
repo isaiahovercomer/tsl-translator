@@ -87,7 +87,7 @@ function show(i) {
   const c = cands[cur], l = (L[term] || {})[c.id];
   adj = l ? { a: l.a - c.a, b: l.b - c.b } : { a: 0, b: 0 };
   const sub = esc(c.text).split(esc(term)).join(`<mark>${esc(term)}</mark>`);
-  $('chSub').innerHTML = `<b>字幕</b>：${sub}<br><span class="muted">${esc(c.title || '')}・${fmt(c.t?.[0] ?? c.a / FPS)}　相似距離 ${c.d}</span>`;
+  $('chSub').innerHTML = `<b>字幕</b>：${sub}<br><span class="muted">${esc(c.title || '')}・${fmt(c.t?.[0] ?? c.a / FPS)}　相似距離 ${esc(c.d)}</span>`;
   $('chYt').replaceChildren(ytBtn); ytBtn.hidden = false;
   renderCands(); playCur();
 }
