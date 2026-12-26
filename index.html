@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>主恢復台灣手語對話翻譯</title>
 <meta name="theme-color" content="#2F3343">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -23,7 +24,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.0/lib/three-vrm.module.min.js"}}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-:root{--ink:#2F3343;--paper:#FAF6EE;--gold:#C49356;--brick:#B03A2E;--line:#e4dccb;--muted:#7b7a74;--ok:#2e7d5b;--card:#fff}
+:root{--ink:#2F3343;--paper:#FAF6EE;--gold:#C49356;--brick:#B03A2E;--line:#e4dccb;--muted:#61646c;--ok:#2e7d5b;--card:#fff}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
@@ -139,6 +140,7 @@ code{background:#eee8dc;padding:1px 5px;border-radius:5px}
 .qbar{flex-wrap:wrap;gap:6px}
 .signlog{margin-top:8px;max-height:9.5em;overflow:auto;background:#f6f3ec;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:1.05em;line-height:1.6}.signlog .cur{color:var(--brick);font-weight:700}
 .verfoot{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 calc(env(safe-area-inset-bottom) + 12px)}
+.verfoot a,.hero-sub a,main p a,main li a,summary{display:inline-flex;align-items:center;min-height:44px}summary{width:100%}label.inline{min-height:44px}
 #pAvatar .stage{background:linear-gradient(#d5e1ec,#b9cad9)}
 .stage.realmode{aspect-ratio:3/4;max-height:72vh;margin:0 auto}.stage video.real{object-fit:contain;background:#dfe8f1;transition:opacity .15s}
 /* 首頁 */
@@ -230,7 +232,7 @@ body.f2f-on{overflow:hidden}
   .f2f-pip{width:auto;height:34vh;max-width:none;right:auto;left:calc(env(safe-area-inset-left) + 8px);bottom:8px}
   .f2f-tip{right:auto;left:calc(env(safe-area-inset-left) + 8px);bottom:calc(34vh + 16px)}
   .f2f-lights{left:auto;right:calc(38% + 8px);align-items:flex-end}
-  .f2f-bar{gap:4px;padding-left:6px;padding-right:6px}.f2f-bar button{font-size:16px;padding:5px 6px 4px;min-width:0;flex:0 1 auto}.f2f-bar button span{font-size:12px}
+  .f2f-bar{gap:4px;padding-left:6px;padding-right:6px}.f2f-bar button{font-size:16px;padding:5px 6px 4px;min-width:44px;flex:0 1 auto}.f2f-bar button span{font-size:12px}
   .f2f-bar button.primary,.f2f-bar button.rec{flex:1 0 auto;min-width:76px;padding:5px 8px}.f2f-bar button.primary span,.f2f-bar button.rec span{font-size:16px}
 }
 .stage .realcap{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);background:rgba(30,34,48,.8);color:#fff;font-weight:700;padding:.2em .8em;border-radius:99px;font-size:1.3em}.stage .realcap:empty{display:none}.stage.skel .realcap{display:none}.qbar select{flex:1 1 100%}
@@ -249,7 +251,7 @@ nav a{min-height:44px;display:inline-flex;align-items:center}
 main{padding-top:var(--space-4)}
 .card{border-radius:var(--radius-md);padding:var(--space-4);box-shadow:var(--shadow-card)}
 .card h2{font-size:18px;line-height:1.35;margin-bottom:var(--space-3)}
-button,.btn{min-height:44px;justify-content:center;font-weight:600;transition:background-color .15s,border-color .15s,box-shadow .15s}
+button,.btn{min-width:44px;min-height:44px;justify-content:center;font-weight:600;transition:background-color .15s,border-color .15s,box-shadow .15s}
 button:not(:disabled):hover,.btn:hover{background:#f1ede5}
 button.primary:not(:disabled):hover,.btn.primary:hover{background:#444b61}
 button.big:not(:disabled):hover{background:#a57238;border-color:#a57238}
