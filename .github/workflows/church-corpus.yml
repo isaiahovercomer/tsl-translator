@@ -5,7 +5,7 @@ name: 召會語料（江啟禎弟兄影片：自動切詞／收進確認結果�
 # 手動 Run workflow 勾「重新切詞」：用 corpus/raw/church/ 全部影片重跑 tools/church_align.py run（約每個詞 5～30 秒）。
 on:
   schedule:
-    - cron: '37 19 * * *'      # 台灣時間每天 03:37
+    - cron: '37 19 * * 0'      # 台灣時間每週一 03:37
   workflow_dispatch:
     inputs:
       cut:
